@@ -1,0 +1,282 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Primitive Definition
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == "rodrigosi.pimenta@gmail.com" ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation Blueprints
+    function isValidProduct(data) {
+      let requiredFields = ['sku', 'description', 'group', 'quantity', 'cost', 'sellingPrice', 'isActive', 'createdAt', 'updatedAt'];
+      return data.keys().hasAll(requiredFields)
+        && data.sku is string && data.sku.size() <= 100
+        && data.description is string && data.description.size() <= 5000
+        && data.group is string && data.group.size() <= 100
+        && data.quantity is number
+        && data.cost is number
+        && data.sellingPrice is number
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPhoto(data) {
+      return data.keys().hasAll(['sku', 'url', 'fileName', 'uploadedAt'])
+        && data.sku is string && data.sku.size() <= 100
+        && data.url is string && data.url.size() <= 1000000 
+        && data.fileName is string && data.fileName.size() <= 255
+        && data.uploadedAt is timestamp;
+    }
+
+    function isValidImportNote(data) {
+      return data.keys().hasAll(['nNF', 'status', 'createdAt'])
+        && data.nNF is string && data.nNF.size() <= 100
+        && data.status is string && data.status.size() <= 100
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSalesInvoice(data) {
+      return data.keys().hasAll(['nNF', 'status', 'createdAt'])
+        && data.nNF is string && data.nNF.size() <= 100
+        && data.status is string && data.status.size() <= 100
+        && data.createdAt is timestamp;
+    }
+
+    function isValidRole(data) {
+      let requiredFields = ['name', 'permissions', 'createdAt'];
+      return data.keys().hasAll(requiredFields)
+        && data.name is string && data.name.size() <= 100
+        && data.permissions is map
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBranchConfig(data) {
+      return data.keys().hasAll(['list'])
+        && data.list is list;
+    }
+
+    function isValidInterBranchTransaction(data) {
+      let requiredFields = ['date', 'fromBranch', 'toBranch', 'productId', 'productSku', 'quantity', 'unitPrice', 'totalValue', 'status', 'createdAt'];
+      return data.keys().hasAll(requiredFields)
+        && data.date is string && data.date.size() <= 100
+        && data.fromBranch is string && data.fromBranch.size() <= 100
+        && data.toBranch is string && data.toBranch.size() <= 100
+        && data.productId is string && data.productId.size() <= 100
+        && data.productSku is string && data.productSku.size() <= 100
+        && data.quantity is number
+        && data.unitPrice is number
+        && data.totalValue is number
+        && data.status in ['Pendente', 'Liquidado']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPurchaseOrder(data) {
+      let requiredFields = ['orderNumber', 'date', 'supplier', 'branch', 'status', 'items', 'total', 'createdAt'];
+      return data.keys().hasAll(requiredFields)
+        && data.orderNumber is string && data.orderNumber.size() <= 100
+        && data.date is string && data.date.size() <= 100
+        && data.supplier is string && data.supplier.size() <= 255
+        && data.branch is string && data.branch.size() <= 100
+        && data.status in ['Pendente', 'Concluído', 'Cancelado']
+        && data.items is list
+        && data.total is number
+        && data.createdAt is timestamp;
+    }
+
+    function isValidExpense(data) {
+      let requiredFields = ['description', 'amount', 'date', 'branch', 'category', 'createdAt'];
+      return data.keys().hasAll(requiredFields)
+        && data.description is string && data.description.size() <= 1000
+        && data.amount is number
+        && data.date is string
+        && data.branch in ['Matriz', 'Filial']
+        && data.category is string
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCompany(data) {
+      let requiredFields = ['type', 'razaoSocial', 'cnpj', 'createdAt', 'updatedAt'];
+      return data.keys().hasAll(requiredFields)
+        && data.type in ['matriz', 'filial']
+        && data.razaoSocial is string && data.razaoSocial.size() <= 255
+        && data.cnpj is string && data.cnpj.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Phase 4: Match Blocks
+    match /{collectionName}/{docId=**} {
+      allow read, write: if isAdmin();
+    }
+
+    match /products/{productId=**} {
+      allow read: if true; 
+      allow create: if true; 
+      allow update: if true;
+      allow delete: if true;
+    }
+
+    match /productPhotos/{photoId=**} {
+      allow read: if true;
+      allow create: if true;
+      allow delete: if true;
+    }
+
+    match /importedNotes/{noteId} {
+      allow read, write: if true;
+    }
+    match /importedNotes/{noteId=**} {
+      allow read, write: if true;
+    }
+
+    match /salesInvoices/{invoiceId} {
+      allow read, write: if true;
+    }
+    match /salesInvoices/{invoiceId=**} {
+      allow read, write: if true;
+    }
+
+    match /sales/{saleId} {
+      allow read, write: if true;
+    }
+    match /sales/{saleId=**} {
+      allow read, write: if true;
+    }
+
+    match /purchase_orders/{orderId=**} {
+      allow read: if true;
+      allow create: if true;
+      allow update: if true;
+      allow delete: if true;
+    }
+
+    match /expenses/{expenseId=**} {
+      allow read: if true;
+      allow create: if true;
+      allow update: if true;
+      allow delete: if true;
+    }
+
+    match /userProfiles/{userId=**} {
+      allow read: if true;
+      allow create: if true;
+      allow update: if true;
+      allow delete: if true;
+    }
+
+    match /customers/{customerId=**} {
+      allow read: if true;
+      allow create: if true;
+      allow update: if true;
+      allow delete: if true;
+    }
+
+    match /suppliers/{supplierId=**} {
+      allow read: if true;
+      allow create: if true;
+      allow update: if true;
+      allow delete: if true;
+    }
+
+    match /vehicles/{vehicleId=**} {
+      allow read: if true;
+      allow create: if true;
+      allow update: if true;
+      allow delete: if true;
+    }
+
+    match /companies/{companyId=**} {
+      allow read: if true;
+      allow create: if true;
+      allow update: if true;
+      allow delete: if true;
+    }
+
+    match /mlMappings/{mappingId=**} {
+      allow read, write: if true;
+    }
+
+    match /roles/{roleId=**} {
+      allow read: if true;
+      allow create: if true;
+      allow update: if true;
+      allow delete: if true;
+    }
+
+    match /marketplace_config/{configId=**} {
+      allow get, list: if true;
+      allow create, update, delete: if true;
+    }
+
+    match /financial_records/{recordId=**} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    match /supplier_billing_configs/{configId=**} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    match /interBranchTransactions/{transactionId=**} {
+      allow read, write: if true;
+    }
+
+    match /xmlMappings/{mappingId=**} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    match /stockMovements/{movementId=**} {
+      allow read, write: if true;
+    }
+
+    match /nfe_audit_logs/{logId=**} {
+      allow read, write: if true;
+    }
+    
+    match /cities/{cityId=**} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    match /admins/{adminId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /configs/{configId=**} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    match /test/{testId=**} {
+      allow read: if true;
+      allow write: if true;
+    }
+  }
+}

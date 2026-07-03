@@ -1,0 +1,8 @@
+{
+  "name": "Remix: BO2 Desk On Click",
+  "description": "Sistema Cema",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

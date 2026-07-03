@@ -1,0 +1,7 @@
+{
+  "configPath": "/app/applet/firebase-applet-config.json",
+  "configExists": true,
+  "hasServiceAccount": true,
+  "startsWithBrace": false,
+  "lengthSA": 3
+}

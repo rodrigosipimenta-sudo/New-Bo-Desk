@@ -1,0 +1,37 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  
+  --color-primary: #00AEEF; /* Azul Desk On Click */
+  --color-accent: #00AEEF;  /* Azul Desk On Click */
+  --color-bg: #F5F7FA;
+  --color-surface: #FFFFFF;
+}
+
+@layer base {
+  body {
+    @apply bg-bg text-[#333] antialiased text-sm;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Estilo específico para tabelas de ERP */
+table {
+  @apply border-separate border-spacing-0;
+}
+th {
+  @apply bg-[#E9ECEF] text-[#495057] font-bold text-xs uppercase tracking-wider py-3 px-4;
+}
+td {
+  @apply border-b border-[#DEE2E6] py-3 px-4;
+}
+

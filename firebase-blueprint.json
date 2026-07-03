@@ -1,0 +1,538 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A spare part or item in inventory with vehicle application details.",
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "description": "Stock Keeping Unit"
+        },
+        "skuRelated": {
+          "type": "string",
+          "description": "Related or alternative SKU"
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed product description"
+        },
+        "group": {
+          "type": "string",
+          "description": "Group or category of the product"
+        },
+        "quantity": {
+          "type": "number",
+          "description": "Current stock quantity"
+        },
+        "address": {
+          "type": "string",
+          "description": "Storage location in the warehouse"
+        },
+        "cost": {
+          "type": "number",
+          "description": "Purchase cost"
+        },
+        "profitMargin": {
+          "type": "number",
+          "description": "Profit percentage/margin"
+        },
+        "sellingPrice": {
+          "type": "number",
+          "description": "Calculated selling price"
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the product is active or inactive"
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL of the product image linked by SKU"
+        },
+        "stockBreakdown": {
+          "type": "object",
+          "description": "Map of location names to quantities"
+        },
+        "ncm": { "type": "string" },
+        "cfop": { "type": "string" },
+        "unit": { "type": "string" },
+        "ean": { "type": "string" },
+        "cest": { "type": "string" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["sku", "description", "group", "quantity", "address", "cost", "profitMargin", "sellingPrice", "isActive"]
+    },
+    "ImportNote": {
+      "title": "Import Note",
+      "description": "Record of a NF-e imported into the system.",
+      "type": "object",
+      "properties": {
+        "nNF": { "type": "string" },
+        "name": { "type": "string" },
+        "date": { "type": "string" },
+        "status": { "type": "string" },
+        "natOp": { "type": "string" },
+        "dhEmi": { "type": "string" },
+        "vNF": { "type": "string" },
+        "items": { "type": "array" },
+        "emit": { "type": "object" },
+        "dest": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nNF", "status", "createdAt"]
+    },
+    "ProductPhoto": {
+      "title": "Product Photo",
+      "description": "Historical record of uploaded product images.",
+      "type": "object",
+      "properties": {
+        "sku": { "type": "string" },
+        "url": { "type": "string" },
+        "fileName": { "type": "string" },
+        "uploadedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sku", "url", "fileName", "uploadedAt"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Record of a sale transaction.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string" },
+        "customer": { "type": "string" },
+        "seller": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "costCenter": { "type": "string" },
+        "dueDate": { "type": "string" },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "total": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "customer", "items", "total", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "System user with role.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "password": { "type": "string" },
+        "role": { "type": "string" },
+        "roleId": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "displayName", "password", "role", "active"]
+    },
+    "AppPermissions": {
+      "title": "App Permissions",
+      "description": "Feature flags for system modules.",
+      "type": "object",
+      "properties": {
+        "dashboard": { "type": "boolean" },
+        "estoque": { "type": "boolean" },
+        "vendas": { "type": "boolean" },
+        "nfe": { "type": "boolean" },
+        "fotos": { "type": "boolean" },
+        "importar": { "type": "boolean" },
+        "anuncios": { "type": "boolean" },
+        "marketplace": { "type": "boolean" },
+        "tabelas": { "type": "boolean" },
+        "financeiro": { "type": "boolean" },
+        "config": { "type": "boolean" },
+        "usuarios": { "type": "boolean" },
+        "clientes": { "type": "boolean" },
+        "fornecedores": { "type": "boolean" },
+        "veiculos": { "type": "boolean" }
+      }
+    },
+    "AppRole": {
+      "title": "App Role",
+      "description": "Custom security role with permissions mapping.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "permissions": { "$ref": "AppPermissions" },
+        "priceTableId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "permissions", "createdAt"]
+    },
+    "MarketplaceConfig": {
+      "title": "Marketplace Configuration",
+      "description": "Stores credentials and settings for marketplace integrations",
+      "type": "object",
+      "properties": {
+        "sellerId": { "type": "string" },
+        "appId": { "type": "string" },
+        "clientSecret": { "type": "string" },
+        "accessToken": { "type": "string" },
+        "refreshToken": { "type": "string" },
+        "lastSync": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "A customer registered in the system.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "address": { "type": "string" },
+        "phone": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "createdAt", "updatedAt"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "A supplier registered in the system.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "address": { "type": "string" },
+        "phone": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "createdAt", "updatedAt"]
+    },
+    "Company": {
+      "title": "Company",
+      "description": "A registered company branch (matriz or filial) with basic invoicing info.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["matriz", "filial"] },
+        "razaoSocial": { "type": "string" },
+        "nomeFantasia": { "type": "string" },
+        "cnpj": { "type": "string" },
+        "ie": { "type": "string" },
+        "im": { "type": "string" },
+        "regimeTributario": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "zipCode": { "type": "string" },
+        "street": { "type": "string" },
+        "number": { "type": "string" },
+        "complement": { "type": "string" },
+        "neighborhood": { "type": "string" },
+        "city": { "type": "string" },
+        "state": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "razaoSocial", "cnpj", "createdAt", "updatedAt"]
+    },
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "A vehicle registered in the system.",
+      "properties": {
+        "manufacturer": { "type": "string" },
+        "model": { "type": "string" },
+        "startYear": { "type": "string" },
+        "endYear": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["manufacturer", "model", "createdAt", "updatedAt"],
+      "type": "object"
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Operational expense for unit branches (Matriz/Filial).",
+      "type": "object",
+      "properties": {
+        "description": { "type": "string" },
+        "amount": { "type": "number" },
+        "date": { "type": "string", "format": "date" },
+        "branch": { "type": "string", "enum": ["Matriz", "Filial"] },
+        "category": { "type": "string" },
+        "attachmentUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["description", "amount", "date", "branch", "category", "createdAt"]
+    },
+    "FinancialRecord": {
+      "title": "Financial Record",
+      "description": "Record of accounts payable or receivable.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["payable", "receivable"] },
+        "description": { "type": "string" },
+        "amount": { "type": "number" },
+        "dueDate": { "type": "string", "format": "date" },
+        "status": { "type": "string", "enum": ["pending", "paid", "cancelled"] },
+        "referenceId": { "type": "string" },
+        "referenceNumber": { "type": "string" },
+        "category": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "description", "amount", "dueDate", "status", "createdAt"]
+    },
+    "BranchConfig": {
+      "title": "Branch Configuration",
+      "description": "Configuration for local branches including CNPJ and names.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "cnpj": { "type": "string" },
+        "type": { "type": "string", "enum": ["Matriz", "Filial"] }
+      },
+       "required": ["id", "name", "type"]
+    },
+    "MLMapping": {
+      "title": "MLMapping",
+      "description": "Persistent mapping between ML SKU and internal Product ID.",
+      "type": "object",
+      "properties": {
+        "sku": { "type": "string" },
+        "productId": { "type": "string" },
+        "productSku": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sku", "productId"]
+    },
+    "InterBranchTransaction": {
+      "title": "Inter-Branch Transaction",
+      "description": "Credit/Debit record between branches when stock is shared.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string" },
+        "fromBranch": { "type": "string" },
+        "toBranch": { "type": "string" },
+        "productId": { "type": "string" },
+        "productSku": { "type": "string" },
+        "description": { "type": "string" },
+        "quantity": { "type": "number" },
+        "unitPrice": { "type": "number" },
+        "totalValue": { "type": "number" },
+        "saleId": { "type": "string" },
+        "status": { "type": "string", "enum": ["Pendente", "Liquidado"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "fromBranch", "toBranch", "productId", "productSku", "quantity", "unitPrice", "totalValue", "status", "createdAt"]
+    },
+    "XMLMapping": {
+      "title": "XMLMapping",
+      "description": "Mapping from external supplier code to internal product SKU.",
+      "type": "object",
+      "properties": {
+        "supplierCnpj": { "type": "string" },
+        "externalCode": { "type": "string" },
+        "internalSku": { "type": "string" },
+        "productId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["supplierCnpj", "externalCode", "internalSku"]
+    },
+    "StockMovement": {
+      "title": "Stock Movement",
+      "description": "Historical audit log of a single stock change event",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "format": "date-time" },
+        "user": { "type": "string" },
+        "branch": { "type": "string" },
+        "ref": { "type": "string" },
+        "productId": { "type": "string" },
+        "sku": { "type": "string" },
+        "description": { "type": "string" },
+        "qty": { "type": "number" },
+        "prevQuantity": { "type": "number" },
+        "newQuantity": { "type": "number" }
+      },
+      "required": ["date", "user", "branch", "productId", "sku", "qty", "prevQuantity", "newQuantity"]
+    },
+    "PurchaseOrder": {
+      "title": "Purchase Order",
+      "description": "Manual entry of incoming products.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string" },
+        "date": { "type": "string" },
+        "supplier": { "type": "string" },
+        "branch": { "type": "string" },
+        "status": { "type": "string", "enum": ["Pendente", "Concluído", "Cancelado"] },
+        "items": { "type": "array" },
+        "total": { "type": "number" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderNumber", "date", "supplier", "branch", "status", "items", "total", "createdAt"]
+    },
+    "NfeAuditLog": {
+      "title": "NFe Audit Log",
+      "description": "Historical audit log of stock or pricing updates from NFe import operations.",
+      "type": "object",
+      "properties": {
+        "xmlName": { "type": "string" },
+        "nNF": { "type": "string" },
+        "company": { "type": "string" },
+        "sku": { "type": "string" },
+        "productDescription": { "type": "string" },
+        "quantity": { "type": "number" },
+        "previousStock": { "type": "number" },
+        "updatedStock": { "type": "number" },
+        "user": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nNF", "sku", "quantity", "user", "timestamp"]
+    },
+    "SalesInvoice": {
+      "title": "Sales Invoice",
+      "description": "Record of an outgoing sales NF-e (XML de Saída) imported into the system.",
+      "type": "object",
+      "properties": {
+        "nNF": { "type": "string" },
+        "name": { "type": "string" },
+        "date": { "type": "string" },
+        "status": { "type": "string" },
+        "natOp": { "type": "string" },
+        "dhEmi": { "type": "string" },
+        "vNF": { "type": "string" },
+        "items": { "type": "array" },
+        "emit": { "type": "object" },
+        "dest": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nNF", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "salesInvoices": {
+      "schema": "SalesInvoice",
+      "description": "Collection of imported outgoing sales fiscal notes (XMLs)"
+    },
+    "products": {
+      "schema": "Product",
+      "description": "Main collection for inventory items"
+    },
+    "productPhotos": {
+      "schema": "ProductPhoto",
+      "description": "History of all uploaded product photos"
+    },
+    "importedNotes": {
+      "schema": "ImportNote",
+      "description": "Records of imported fiscal notes"
+    },
+    "sales": {
+      "schema": "Sale",
+      "description": "Collection of sale transactions"
+    },
+    "purchase_orders": {
+      "schema": "PurchaseOrder",
+      "description": "Collection of manual entrance orders"
+    },
+    "expenses": {
+      "schema": "Expense",
+      "description": "Collection of operational expenses"
+    },
+    "financial_records": {
+      "schema": "FinancialRecord",
+      "description": "Accounts payable and receivable"
+    },
+    "interBranchTransactions": {
+      "schema": "InterBranchTransaction",
+      "description": "Internal credits and debits between branches"
+    },
+    "xmlMappings": {
+      "schema": "XMLMapping",
+      "description": "Persistent mapping for supplier products"
+    },
+    "stockMovements": {
+      "schema": "StockMovement",
+      "description": "Historical audit log of stock changes across companies"
+    },
+    "userProfiles": {
+      "schema": "UserProfile",
+      "description": "Registered system users and their roles"
+    },
+    "marketplace_config": {
+      "schema": "MarketplaceConfig",
+      "description": "Integration settings for marketplaces"
+    },
+    "cities": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "state": { "type": "string" }
+        }
+      },
+      "description": "List of cities for various registrations"
+    },
+    "customers": {
+      "schema": "Customer",
+      "description": "Registered customers"
+    },
+    "suppliers": {
+      "schema": "Supplier",
+      "description": "Registered suppliers"
+    },
+    "vehicles": {
+      "schema": "Vehicle",
+      "description": "Registered vehicles"
+    },
+    "companies": {
+      "schema": "Company",
+      "description": "Registered company branches (matriz or filial)"
+    },
+    "mlMappings": {
+      "schema": {
+        "title": "MLMapping",
+        "description": "Persistent mapping between ML SKU and internal Product ID.",
+        "type": "object",
+        "properties": {
+          "sku": { "type": "string" },
+          "productId": { "type": "string" },
+          "productSku": { "type": "string" },
+          "description": { "type": "string" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["sku", "productId"]
+      },
+      "description": "Mapping from Mercado Livre SKUs to internal product IDs."
+    },
+    "roles": {
+      "schema": "AppRole",
+      "description": "Customizable access control roles"
+    },
+    "nfe_audit_logs": {
+      "schema": "NfeAuditLog",
+      "description": "Logs of stock and pricing changes triggered from NFe import/finalize workflows"
+    },
+    "configs": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "list": {
+            "type": "array",
+            "items": { "$ref": "BranchConfig" }
+          }
+        }
+      },
+      "description": "System-wide configurations"
+    }
+  }
+}

@@ -1,0 +1,67 @@
+1897:    if (user?.uid === 'admin-rodrigo' || user?.role === 'Administrador' || currentView === 'tabelas') return 'A';
+3676:              currentView === 'dashboard' && "bg-white/5 text-white"
+3679:            <div className={cn("w-1.5 h-1.5 rounded-full transition-colors", currentView === 'dashboard' ? "bg-accent" : "bg-gray-600 group-hover:bg-accent")} />
+3736:                      item === 'Produto' && currentView === 'estoque' && "text-accent bg-white/5",
+3737:                      item === 'Estoque Filiais' && currentView === 'estoque-filiais' && "text-accent bg-white/5",
+3738:                      item === 'Fotos' && currentView === 'fotos' && "text-accent bg-white/5",
+3739:                      item === 'Imp. Produtos' && currentView === 'importar' && "text-accent bg-white/5",
+3795:                      (currentView === item.view) 
+3802:                      (currentView === item.view) ? "bg-accent" : "bg-gray-700"
+3864:                      ((item.label === 'Buscar venda' && currentView === 'vendas-lista') || (item.label === 'Transferências Internas' && currentView === 'inter-branch'))
+3871:                      ((item.label === 'Buscar venda' && currentView === 'vendas-lista') || (item.label === 'Transferências Internas' && currentView === 'inter-branch')) ? "bg-accent" : "bg-gray-700"
+3918:                      currentView === item.view ? "text-white bg-white/10" : "text-gray-400 hover:text-white hover:bg-white/5"
+3921:                    <div className={cn("w-1 h-1 rounded-full", currentView === item.view ? "bg-accent" : "bg-gray-700")} />
+3970:                      currentView === item.view ? "text-white bg-white/10" : "text-gray-400 hover:text-white hover:bg-white/5"
+3975:                      currentView === item.view ? "bg-accent" : "bg-gray-700"
+4014:                            currentView === item.view ? "text-accent bg-white/5" : "text-gray-500 hover:text-white hover:bg-white/5"
+4017:                          <div className={cn("w-0.5 h-0.5 rounded-full", currentView === item.view ? "bg-accent" : "bg-gray-800")} />
+4035:                  currentView === 'usuario' && "bg-[#1b2835] text-white border-l-4 border-accent"
+4039:                  <div className={cn("w-1.5 h-1.5 rounded-full transition-colors", currentView === 'usuario' ? "bg-accent" : "bg-gray-600 group-hover:bg-accent")} />
+4070:                          (currentView === 'usuario' && userSubView === item.subView) 
+4077:                          (currentView === 'usuario' && userSubView === item.subView) ? "bg-accent" : "bg-gray-700"
+4146:          {currentView === 'idempotent-check' && <div />}
+4147:          {currentView === 'inter-branch' && (
+4153:          {currentView === 'usuario' && (user?.role === 'Administrador' || user?.uid === 'admin-rodrigo') ? (
+4406:          ) : currentView === 'tabelas' ? (
+4475:          ) : currentView === 'nfe-mapeamento' ? (
+4603:          ) : currentView === 'nfe-detalhes' && selectedNfe ? (
+5076:          ) : currentView === 'nfe-entrada' ? (
+5225:          ) : currentView === 'marketplace-config' ? (
+5333:          ) : currentView === 'financeiro-pagar' ? (
+5335:          ) : currentView === 'financeiro-receber' ? (
+5337:          ) : currentView === 'financeiro-config-fornecedor' ? (
+5339:          ) : currentView === 'dashboard' ? (
+5547:          ) : currentView === 'clientes' ? (
+5563:          ) : currentView === 'fornecedores' ? (
+5579:          ) : currentView === 'veiculos' ? (
+5595:          ) : currentView === 'vendas-lista' ? (
+5738:                if (currentView === 'orcamentos-lista') return s.status === 'Orçamento';
+5980:          ) : currentView === 'orcamentos-lista' ? (
+6156:                {currentView === 'estoque' && 'Produtos e Materiais'}
+6157:                {currentView === 'estoque-filiais' && 'Estoque das Filiais'}
+6158:                {currentView === 'relatorio-estoque' && 'Relatório de Estoque'}
+6159:                {currentView === 'anuncios' && 'Gerenciamento de Anúncios'}
+6160:                {currentView === 'fotos' && 'Banco de Fotos'}
+6161:                {currentView === 'importar' && 'Importação de Dados'}
+6169:                  {currentView === 'estoque' && 'Listagem de Produtos'}
+6170:                  {currentView === 'estoque-filiais' && 'Visão Geral Filiais'}
+6171:                  {currentView === 'relatorio-estoque' && 'Resumo de Estoque'}
+6172:                  {currentView === 'anuncios' && 'Publicação Marketplace'}
+6173:                  {currentView === 'fotos' && 'Histórico de Fotos'}
+6174:                  {currentView === 'importar' && 'Importar Produtos'}
+6177:                  {currentView === 'estoque' && 'Controle total do inventário e aplicações veiculares.'}
+6178:                  {currentView === 'estoque-filiais' && 'Acompanhe em tempo real o saldo de estoque entre a Matriz e a Filial.'}
+6179:                  {currentView === 'relatorio-estoque' && 'Análise detalhada de valores de custo e venda dos itens em estoque.'}
+6180:                  {currentView === 'anuncios' && 'Gerencie a integração e publicação de seus produtos nos marketplaces.'}
+6181:                  {currentView === 'fotos' && 'Repositório Central de Imagens vinculadas aos produtos via SKU.'}
+6182:                  {currentView === 'importar' && 'Importação em massa de produtos e atualização de estoque via planilha Excel/CSV.'}
+6189:                    onClick={currentView === 'estoque' ? undefined : syncAllPhotos}
+6194:                    {currentView === 'estoque' ? 'Exportar PDF' : 'Sincronizar Fotos'}
+6197:                {(currentView === 'importar' || currentView === 'estoque-filiais' || currentView === 'inter-branch') ? null : currentView === 'estoque' ? (
+6238:          ) : (currentView === 'estoque' || currentView === 'anuncios') ? (
+6449:                        {currentView === 'anuncios' && (
+6457:                          <td colSpan={currentView === 'anuncios' ? 9 : 8} className="py-20 text-center">
+6590:                              {currentView === 'anuncios' && (
+6740:          ) : currentView === 'estoque-filiais' ? (
+6742:          ) : currentView === 'relatorio-estoque' ? (
+6744:          ) : currentView === 'fotos' ? (
