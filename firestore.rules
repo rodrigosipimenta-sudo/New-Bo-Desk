@@ -278,5 +278,10 @@ service cloud.firestore {
       allow read: if true;
       allow write: if true;
     }
+
+    match /uploadedNfes/{nfeId=**} {
+      allow read: if true;
+      allow write: if true;
+    }
   }
 }
