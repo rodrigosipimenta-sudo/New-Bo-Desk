@@ -3,7 +3,7 @@ import { X, Receipt, Calendar, User, CreditCard, Package, TrendingDown, Trending
 import { motion, AnimatePresence } from 'motion/react';
 import { Sale, Product, SaleItem } from '../types';
 import { cn, sanitizeMappingId } from '../lib/utils';
-import { resolveStockKey, getProductStockForBranch, isTrueDeliveryDate } from '../utils/nfeUtils';
+import { resolveStockKey, getProductStockForBranch, isTrueDeliveryDate, getBranchType } from '../utils/nfeUtils';
 import { getSaleAccountingDate } from '../utils/helpers';
 import { doc, updateDoc, serverTimestamp, increment, writeBatch, collection } from 'firebase/firestore';
 import { db, auth, handleFirestoreError, OperationType, isQuotaLimitReached, isFirebaseQuotaError, triggerQuotaLimitReached } from '../lib/firebase';
@@ -14,6 +14,7 @@ interface SaleDetailModalProps {
   onClose: () => void;
   sale: Sale | null;
   products: Product[];
+  companies?: any[];
   onUpdateSale?: (updatedSale?: Sale) => void;
   onEfetivarVenda?: (sale: Sale, isAuthorizedByRodrigo?: boolean) => Promise<void>;
   onOpenOccurrence?: (sale: Sale) => void;
@@ -25,6 +26,7 @@ const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
   onClose, 
   sale, 
   products, 
+  companies,
   onUpdateSale,
   onEfetivarVenda,
   onOpenOccurrence,
@@ -168,7 +170,7 @@ const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
     let needsUpdate = false;
     const itemsWithIssues: any[] = [];
     let hasStrictlyUnlinked = false;
-    const saleTargetBranch = sale.branch && sale.branch !== 'Filial' && sale.branch !== 'Matriz' ? sale.branch : (sale.branch === 'Filial' || sale.branch === 'Desk On Click' ? 'Desk On Click' : 'Irmãos Pimenta');
+    const saleTargetBranch = getBranchType(sale.branch, companies) === 'filial' ? 'Desk On Click' : 'Irmãos Pimenta';
     const otherBranchName = (saleTargetBranch === 'Desk On Click') ? 'Irmãos Pimenta' : 'Desk On Click';
 
     for (let i = 0; i < updatedItems.length; i++) {
@@ -563,7 +565,7 @@ const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
         for (const item of sale.items) {
           if (item.productId && item.productId !== 'ML-IMPORT') {
             const productRef = doc(db, 'products', item.productId);
-            const sourceBranch = item.sourceBranch || (sale.branch === 'Filial' || sale.branch === 'Desk On Click' ? 'Desk On Click' : 'Irmãos Pimenta');
+            const sourceBranch = item.sourceBranch || (getBranchType(sale.branch, companies) === 'filial' ? 'Desk On Click' : 'Irmãos Pimenta');
             const prod = products.find(p => p.id === item.productId);
             const revertKey = resolveStockKey(prod, sourceBranch, null);
             
@@ -630,7 +632,7 @@ const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
       const newItems = [...sale.items];
       const oldItem = newItems[itemIndex];
       
-      const currentBranch = sale.branch && sale.branch !== 'Filial' && sale.branch !== 'Matriz' ? sale.branch : (sale.branch === 'Filial' || sale.branch === 'Desk On Click' ? 'Desk On Click' : 'Irmãos Pimenta');
+      const currentBranch = getBranchType(sale.branch, companies) === 'filial' ? 'Desk On Click' : 'Irmãos Pimenta';
       const otherBranch = (currentBranch === 'Desk On Click') ? 'Irmãos Pimenta' : 'Desk On Click';
       
       const stockInCurrentBranch = getProductStockForBranch(product, currentBranch, null);
@@ -808,7 +810,7 @@ const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
         if (prod) {
           console.log(`[Unlink] Reverting stock for ${oldItem.productId}`);
           const productRef = doc(db, 'products', oldItem.productId);
-          const sourceBranch = oldItem.sourceBranch || (sale.branch === 'Filial' || sale.branch === 'Desk On Click' ? 'Desk On Click' : 'Irmãos Pimenta');
+          const sourceBranch = oldItem.sourceBranch || (getBranchType(sale.branch, companies) === 'filial' ? 'Desk On Click' : 'Irmãos Pimenta');
           const revertKey = resolveStockKey(prod, sourceBranch, null);
           
           batch.update(productRef, {
@@ -938,7 +940,7 @@ const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
       // REQUIREMENT: If the sale is already effective, and the item was PREVIOUSLY linked, RETURN that stock first
       if (isSaleEffective && kitItem.productId && kitItem.productId !== 'ML-IMPORT') {
         const oldProductRef = doc(db, 'products', kitItem.productId);
-        const oldSourceBranch = kitItem.sourceBranch || (sale.branch === 'Filial' || sale.branch === 'Desk On Click' ? 'Desk On Click' : 'Irmãos Pimenta');
+        const oldSourceBranch = kitItem.sourceBranch || (getBranchType(sale.branch, companies) === 'filial' ? 'Desk On Click' : 'Irmãos Pimenta');
         const prod = products.find(p => p.id === kitItem.productId);
         const revertKey = resolveStockKey(prod, oldSourceBranch, null);
         
@@ -952,7 +954,7 @@ const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
       // Calculate split price
       const unitPrice = kitItem.totalPrice / kitProducts.length;
       
-      const currentBranch = sale.branch && sale.branch !== 'Filial' && sale.branch !== 'Matriz' ? sale.branch : (sale.branch === 'Filial' || sale.branch === 'Desk On Click' ? 'Desk On Click' : 'Irmãos Pimenta');
+      const currentBranch = getBranchType(sale.branch, companies) === 'filial' ? 'Desk On Click' : 'Irmãos Pimenta';
       const otherBranch = (currentBranch === 'Desk On Click') ? 'Irmãos Pimenta' : 'Desk On Click';
 
       // Create new items to replace the kit item
@@ -1267,9 +1269,9 @@ const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                 </div>
                 <p className={cn(
                   "text-xs font-black uppercase",
-                  sale.branch === 'Desk On Click' ? "text-blue-500" : "text-emerald-500"
+                  getBranchType(sale.branch, companies) === 'filial' ? "text-blue-500" : "text-emerald-500"
                 )}>
-                  {sale.branch === 'Desk On Click' ? 'Filial' : 'Matriz'}
+                  {getBranchType(sale.branch, companies) === 'filial' ? 'Filial' : 'Matriz'}
                 </p>
                 <p className="text-[10px] font-bold text-gray-400 uppercase mt-1">
                   {sale.branch || 'Irmãos Pimenta'}

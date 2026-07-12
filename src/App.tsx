@@ -127,7 +127,7 @@ import InterBranchTransactions from './components/InterBranchTransactions';
 
 // Extracted concerns
 import { CATEGORIES, PRICE_TABLES, MATRIZ_CNPJ, FILIAL_CNPJ, SUPER_ROLES, FILIAL_NFS_OVERRIDE } from './constants';
-import { getDetectedBranch, getDetectedCompany, resolveCompanyFromBranch, getProductStockForCompany, resolveStockKey, getProductStockForBranch, isTrueDeliveryDate, getBranchType } from './utils/nfeUtils';
+import { getDetectedBranch, getDetectedCompany, resolveCompanyFromBranch, getProductStockForCompany, resolveStockKey, getProductStockForBranch, isTrueDeliveryDate, getBranchType, getIdealBranch } from './utils/nfeUtils';
 import { cleanData, smartParseFloat, parseXmlNumber, safeLocalStorageSet, normalizeSku, getSaleAccountingDate } from './utils/helpers';
 import { handleSystemWipe } from './services/systemService';
 import { useFirebaseData } from './hooks/useFirebaseData';
@@ -586,7 +586,7 @@ export default function App() {
         if (['Cancelado', 'Orçamento', 'Devolvido'].includes(sale.status)) continue;
         if (!sale.items || !Array.isArray(sale.items)) continue;
         
-        const saleBaseBranch = (sale.branch === 'Filial' || sale.branch === 'Desk On Click') ? 'Desk On Click' : 'Irmãos Pimenta';
+        const saleBaseBranch = getBranchType(sale.branch) === 'filial' ? 'Desk On Click' : 'Irmãos Pimenta';
 
         for (const item of sale.items) {
           if (item && item.productId) {
@@ -2597,6 +2597,33 @@ export default function App() {
         }
       });
 
+      // 1b. Prebuilt optimized Map indexing NF-e items by SKU and branch from Efetivada NFes
+      const nfeStockHealMap = new Map<string, { 'Irmãos Pimenta': number, 'Desk On Click': number }>();
+      uploadedNfes.forEach(nfe => {
+        if (nfe.status === 'Efetivada') {
+          const branch = getIdealBranch(nfe, companies);
+          const branchKey = (branch || '').toLowerCase().trim().includes('desk') || 
+                            (branch || '').toLowerCase().trim().includes('click') || 
+                            (branch || '').toLowerCase().trim() === 'filial' ? 'Desk On Click' : 'Irmãos Pimenta';
+          
+          nfe.items.forEach(item => {
+            const itemSku = (item.sku || item.cProd || '').toUpperCase().trim();
+            const targetProdId = item.linkedProductId || '';
+            const prod = products.find(p => p.id === targetProdId || (itemSku && p.sku?.toUpperCase().trim() === itemSku));
+            if (prod) {
+              const prodSkuClean = (prod.sku || '').toUpperCase().trim();
+              const qty = Number(item.qCom) || 0;
+              if (qty > 0) {
+                if (!nfeStockHealMap.has(prodSkuClean)) {
+                  nfeStockHealMap.set(prodSkuClean, { 'Irmãos Pimenta': 0, 'Desk On Click': 0 });
+                }
+                nfeStockHealMap.get(prodSkuClean)![branchKey] += qty;
+              }
+            }
+          });
+        }
+      });
+
       // 2. Map products in O(Products) using the lookup map in O(1)
       const healedList = products.map(prod => {
         let changedProd = false;
@@ -2625,8 +2652,8 @@ export default function App() {
           }
         }
 
-        // Cross-examine with purchase orders via prebuilt Map lookup in O(1)
-        // We only seed PO quantities if BOTH branches are completely 0 in stock,
+        // Cross-examine with purchase orders and NF-es via prebuilt Map lookup in O(1)
+        // We only seed PO/NF quantities if BOTH branches are completely 0 in stock,
         // preventing continuous overwrite loops for products with active sales.
         const currentMatrizVal = Number(b['Irmãos Pimenta']) || 0;
         const currentFilialVal = Number(b['Desk On Click']) || 0;
@@ -2638,6 +2665,18 @@ export default function App() {
               const poQty = poQuantities[k];
               if (poQty > 0) {
                 b[k] = poQty;
+                changedProd = true;
+              }
+            });
+          }
+
+          const nfeQuantities = nfeStockHealMap.get(prodSkuClean);
+          if (nfeQuantities) {
+            const keys: Array<'Irmãos Pimenta' | 'Desk On Click'> = ['Irmãos Pimenta', 'Desk On Click'];
+            keys.forEach(k => {
+              const nfeQty = nfeQuantities[k];
+              if (nfeQty > 0) {
+                b[k] = nfeQty;
                 changedProd = true;
               }
             });
@@ -2687,11 +2726,11 @@ export default function App() {
       }
     };
 
-    if (products.length > 0 && purchaseOrders.length > 0) {
+    if (products.length > 0 && (purchaseOrders.length > 0 || uploadedNfes.length > 0)) {
       healProductsStock();
       healedProductsStockOnceRef.current = true;
     }
-  }, [products, purchaseOrders, user, quotaError, setProducts]);
+  }, [products, purchaseOrders, uploadedNfes, companies, user, quotaError, setProducts]);
 
   // Interceptador para direcionar as seleções de Estoque Matriz e Estoque Filial do Sidebar
   useEffect(() => {
@@ -8238,7 +8277,7 @@ export default function App() {
       return;
     }
 
-    const saleTargetBranch = sale.branch && sale.branch !== 'Filial' && sale.branch !== 'Matriz' ? sale.branch : (sale.branch === 'Filial' || sale.branch === 'Desk On Click' ? 'Desk On Click' : 'Irmãos Pimenta');
+    const saleTargetBranch = getBranchType(sale.branch) === 'filial' ? 'Desk On Click' : 'Irmãos Pimenta';
     const updatedItems = [...sale.items];
     let itemsChanged = false;
 
@@ -13668,11 +13707,11 @@ export default function App() {
                           <td className="py-5 px-8">
                              <span className={cn(
                                "px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-tighter border",
-                               (sale.branch === 'Desk On Click' || sale.branch === 'Filial')
+                               getBranchType(sale.branch) === 'filial'
                                  ? "bg-blue-50 text-blue-600 border-blue-100" 
                                  : "bg-emerald-50 text-emerald-600 border-emerald-100"
                              )}>
-                               {(sale.branch === 'Desk On Click' || sale.branch === 'Filial') ? 'Filial' : 'Matriz'}
+                               {getBranchType(sale.branch) === 'filial' ? 'Filial' : 'Matriz'}
                              </span>
                           </td>
                           <td className="py-5 px-8">
@@ -17503,6 +17542,7 @@ export default function App() {
         }}
         sale={selectedSaleDetail}
         products={products}
+        companies={companies}
         onUpdateSale={(updatedSale) => {
           console.log("Sale updated in modal:", updatedSale);
           if (updatedSale) {

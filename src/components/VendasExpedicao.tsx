@@ -22,7 +22,7 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { Product, Sale, Company } from '../types';
-import { resolveStockKey } from '../utils/nfeUtils';
+import { resolveStockKey, getBranchType } from '../utils/nfeUtils';
 import { PRELOADED_ZPL, parseZplBatch, extractMlSaleIdFromZpl, findLinkedZpl } from '../utils/preloadedZpl';
 import { db } from '../lib/firebase';
 import { doc, updateDoc, serverTimestamp, increment, writeBatch, collection } from 'firebase/firestore';
@@ -1221,7 +1221,7 @@ export const VendasExpedicao: React.FC<VendasExpedicaoProps> = ({
   };
 
   const checkSaleStock = (sale: Sale) => {
-    const saleTargetBranch = sale.branch && sale.branch !== 'Filial' && sale.branch !== 'Matriz' ? sale.branch : (sale.branch === 'Filial' || sale.branch === 'Desk On Click' ? 'Desk On Click' : 'Irmãos Pimenta');
+    const saleTargetBranch = getBranchType(sale.branch, companies) === 'filial' ? 'Desk On Click' : 'Irmãos Pimenta';
     const updatedItems = [...sale.items];
     let hasInsufficientStock = false;
     let insufficientSku = '';

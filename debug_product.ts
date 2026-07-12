@@ -8,11 +8,11 @@ async function main() {
   const app = initializeApp(firebaseConfig);
   const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 
-  console.log("=== DIAGNOSTICS FOR SKU NK311139 ===");
+  console.log("=== DIAGNOSTICS FOR SKU NK041407 ===");
 
   // 1. Get Product Document
   console.log("\n1. Fetching product in 'products':");
-  const prodSnap = await getDocs(query(collection(db, 'products'), where('sku', '==', 'NK311139')));
+  const prodSnap = await getDocs(query(collection(db, 'products'), where('sku', '==', 'NK041407')));
   if (prodSnap.empty) {
     console.log("Product with SKU NK311139 not found.");
   } else {
@@ -30,9 +30,9 @@ async function main() {
     const data = docSnap.data();
     const items = data.items || [];
     const matchedItems = items.filter((it: any) => 
-      (it.sku && it.sku === 'NK311139') || 
-      (it.xProd && it.xProd.includes('NK311139')) ||
-      (it.cProd && it.cProd.includes('NK311139'))
+      (it.sku && it.sku === 'NK041407') || 
+      (it.xProd && it.xProd.includes('NK041407')) ||
+      (it.cProd && it.cProd.includes('NK041407'))
     );
     if (matchedItems.length > 0) {
       foundInNotes++;
@@ -43,7 +43,7 @@ async function main() {
     }
   });
   if (foundInNotes === 0) {
-    console.log("No NF-e Entrada found for NK311139 in importedNotes.");
+    console.log("No NF-e Entrada found for NK041407 in importedNotes.");
   }
 
   // 3. Fetch purchase_orders (Incoming Manual Orders)
@@ -63,7 +63,7 @@ async function main() {
     }
   });
   if (foundInPOs === 0) {
-    console.log("No Purchase Orders found for NK311139.");
+    console.log("No Purchase Orders found for NK041407.");
   }
 
   // 4. Fetch sales (Outgoing Sales)
@@ -83,7 +83,7 @@ async function main() {
     }
   });
   if (foundInSales === 0) {
-    console.log("No sales found for NK311139.");
+    console.log("No sales found for NK041407.");
   }
 
   // 5. Fetch stock movements / history
@@ -92,13 +92,13 @@ async function main() {
   let matchedHistory = 0;
   movesSnap.docs.forEach(docSnap => {
     const data = docSnap.data();
-    if (data.sku === 'NK311139' || data.productSku === 'NK311139') {
+    if (data.sku === 'NK041407' || data.productSku === 'NK041407') {
       matchedHistory++;
       console.log(`- History: ID ${docSnap.id} | SKU: ${data.sku || data.productSku} | Qtd: ${data.difference || data.quantity || data.qtd || 0} | Tipo: ${data.type || data.tipo || 'N/A'} | Motivo: ${data.reason || data.description || 'N/A'} | Data: ${data.timestamp || data.uploadedAt || data.date || 'N/A'}`);
     }
   });
   if (matchedHistory === 0) {
-    console.log("No stockHistory records found for NK311139.");
+    console.log("No stockHistory records found for NK041407.");
   }
 
   process.exit(0);

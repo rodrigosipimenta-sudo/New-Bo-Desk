@@ -236,10 +236,16 @@ export const isTrueDeliveryDate = (dateStr: string | undefined | null): boolean 
   return true;
 };
 
-export const getBranchType = (branch: string | undefined | null): 'matriz' | 'filial' => {
+export const getBranchType = (branch: string | undefined | null, companies?: any[] | null): 'matriz' | 'filial' => {
   const b = String(branch || '').toLowerCase().trim();
   if (b === 'filial' || b.includes('desk') || b.includes('click')) {
     return 'filial';
+  }
+  if (companies && companies.length > 0) {
+    const found = companies.find(c => c.id === branch || String(c.id).toLowerCase() === b);
+    if (found && found.type) {
+      return found.type as 'matriz' | 'filial';
+    }
   }
   return 'matriz';
 };
