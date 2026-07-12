@@ -127,7 +127,7 @@ import InterBranchTransactions from './components/InterBranchTransactions';
 
 // Extracted concerns
 import { CATEGORIES, PRICE_TABLES, MATRIZ_CNPJ, FILIAL_CNPJ, SUPER_ROLES, FILIAL_NFS_OVERRIDE } from './constants';
-import { getDetectedBranch, getDetectedCompany, resolveCompanyFromBranch, getProductStockForCompany, resolveStockKey, getProductStockForBranch, isTrueDeliveryDate, getBranchType, getIdealBranch } from './utils/nfeUtils';
+import { getDetectedBranch, getDetectedCompany, resolveCompanyFromBranch, getProductStockForCompany, resolveStockKey, getProductStockForBranch, isTrueDeliveryDate, getBranchType, getIdealBranch, updateGlobalCompaniesCache } from './utils/nfeUtils';
 import { cleanData, smartParseFloat, parseXmlNumber, safeLocalStorageSet, normalizeSku, getSaleAccountingDate } from './utils/helpers';
 import { handleSystemWipe } from './services/systemService';
 import { useFirebaseData } from './hooks/useFirebaseData';
@@ -310,6 +310,13 @@ export default function App() {
     quotaError,
     loading: firebaseLoading
   } = useFirebaseData(user);
+
+  // Keep nfeUtils companies cache in sync
+  useEffect(() => {
+    if (companies && companies.length > 0) {
+      updateGlobalCompaniesCache(companies);
+    }
+  }, [companies]);
 
   const [loading, setLoading] = useState(false);
   const [loginForm, setLoginForm] = useState({ 

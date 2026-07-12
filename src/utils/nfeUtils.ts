@@ -236,13 +236,22 @@ export const isTrueDeliveryDate = (dateStr: string | undefined | null): boolean 
   return true;
 };
 
+export let globalCompaniesCache: any[] = [];
+
+export const updateGlobalCompaniesCache = (companies: any[]) => {
+  if (companies && companies.length > 0) {
+    globalCompaniesCache = companies;
+  }
+};
+
 export const getBranchType = (branch: string | undefined | null, companies?: any[] | null): 'matriz' | 'filial' => {
   const b = String(branch || '').toLowerCase().trim();
   if (b === 'filial' || b.includes('desk') || b.includes('click')) {
     return 'filial';
   }
-  if (companies && companies.length > 0) {
-    const found = companies.find(c => c.id === branch || String(c.id).toLowerCase() === b);
+  const comps = (companies && companies.length > 0) ? companies : globalCompaniesCache;
+  if (comps && comps.length > 0) {
+    const found = comps.find(c => c.id === branch || String(c.id).toLowerCase() === b);
     if (found && found.type) {
       return found.type as 'matriz' | 'filial';
     }
@@ -261,12 +270,13 @@ export const resolveStockKey = (
 ): string => {
   if (!targetBranch) return 'Irmãos Pimenta';
 
-  const type = getBranchType(targetBranch);
+  const comps = (companies && companies.length > 0) ? companies : globalCompaniesCache;
+  const type = getBranchType(targetBranch, comps);
   const standardKey = type === 'filial' ? 'Desk On Click' : 'Irmãos Pimenta';
 
   if (!product || !product.stockBreakdown) {
-    if (companies && companies.length > 0) {
-      const comp = companies.find(c => c.type === type);
+    if (comps && comps.length > 0) {
+      const comp = comps.find(c => c.type === type);
       if (comp) {
         return comp.nomeFantasia || comp.razaoSocial || standardKey;
       }
@@ -287,14 +297,14 @@ export const resolveStockKey = (
   // 2. Scan breakdown to find any key that represents the SAME branch type (Matriz vs Filial)
   // This is essential to prevent duplicating stock entries under different name variations!
   for (const key of Object.keys(breakdown)) {
-    if (getBranchType(key) === type) {
+    if (getBranchType(key, comps) === type) {
       return key;
     }
   }
 
   // 3. Try to use matching company's name if companies list is provided
-  if (companies && companies.length > 0) {
-    const comp = companies.find(c => c.type === type);
+  if (comps && comps.length > 0) {
+    const comp = comps.find(c => c.type === type);
     if (comp) {
       const name = comp.nomeFantasia || comp.razaoSocial;
       if (name) return name;
@@ -312,9 +322,19 @@ export const getProductStockForBranch = (
   branchName: string | undefined | null,
   companies: Company[] | undefined | null = null
 ): number => {
-  if (!product || !product.stockBreakdown || !branchName) return 0;
+  if (!product || !branchName) return 0;
   
-  const key = resolveStockKey(product, branchName, companies);
+  const comps = (companies && companies.length > 0) ? companies : globalCompaniesCache;
+
+  if (!product.stockBreakdown) {
+    const type = getBranchType(branchName, comps);
+    if (type === 'matriz') {
+      return product.quantity || 0;
+    }
+    return 0;
+  }
+  
+  const key = resolveStockKey(product, branchName, comps);
   return Number(product.stockBreakdown[key]) || 0;
 };
 
