@@ -246,7 +246,7 @@ export const updateGlobalCompaniesCache = (companies: any[]) => {
 
 export const getBranchType = (branch: string | undefined | null, companies?: any[] | null): 'matriz' | 'filial' => {
   const b = String(branch || '').toLowerCase().trim();
-  if (b === 'filial' || b.includes('desk') || b.includes('click')) {
+  if (b.includes('filial') || b.includes('desk') || b.includes('click')) {
     return 'filial';
   }
   const comps = (companies && companies.length > 0) ? companies : globalCompaniesCache;
