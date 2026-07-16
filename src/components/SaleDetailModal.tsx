@@ -150,8 +150,8 @@ const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
 
   const isMlDetail = !!(sale.mlSaleId || (sale.seller === 'Mercado Livre') || sale.origin === 'Mercado Livre');
   const isDeliveredDetail = isMlDetail 
-    ? (isTrueDeliveryDate(sale.mlDeliveryDate) || sale.status === 'Concluída')
-    : (sale.status === 'Vendido' || sale.status === 'Concluída' || !sale.status);
+    ? ((isTrueDeliveryDate(sale.mlDeliveryDate) || sale.status === 'Concluída') && sale.status !== 'Em preparação' && sale.status !== 'Em trânsito')
+    : ((sale.status === 'Vendido' || sale.status === 'Concluída' || !sale.status) && sale.status !== 'Em preparação' && sale.status !== 'Em trânsito');
 
   const isConcluded = !hasUnlinkedItems && isSaleEffective && isDeliveredDetail;
   const isDevolvida = sale.status === 'Devolvido' || sale.status === 'Devolvida';
@@ -654,6 +654,37 @@ const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
         }
       }
 
+      // If the sale is effective (concretizada), perform stock correction immediately
+      if (isSaleEffective) {
+        // 1. Revert stock of the old product (if it was previously linked to a real product)
+        if (oldItem.productId && oldItem.productId !== 'ML-IMPORT') {
+          const oldProd = products.find(p => p.id === oldItem.productId);
+          if (oldProd) {
+            const oldProductRef = doc(db, 'products', oldItem.productId);
+            const oldSourceBranch = oldItem.sourceBranch || (getBranchType(sale.branch, companies) === 'filial' ? 'Desk On Click' : 'Irmãos Pimenta');
+            const revertKey = resolveStockKey(oldProd, oldSourceBranch, null);
+            
+            batch.update(oldProductRef, {
+              quantity: increment(oldItem.quantity),
+              [`stockBreakdown.${revertKey}`]: increment(oldItem.quantity),
+              updatedAt: serverTimestamp()
+            });
+            console.log(`[Correction] Restored old product ${oldItem.productId} stock by +${oldItem.quantity} in ${oldSourceBranch}`);
+          }
+        }
+
+        // 2. Deduct stock of the newly linked product
+        const newProductRef = doc(db, 'products', product.id);
+        const deductKey = resolveStockKey(product, sourceBranch, null);
+        
+        batch.update(newProductRef, {
+          quantity: increment(-oldItem.quantity),
+          [`stockBreakdown.${deductKey}`]: increment(-oldItem.quantity),
+          updatedAt: serverTimestamp()
+        });
+        console.log(`[Correction] Deducted new product ${product.id} stock by -${oldItem.quantity} in ${sourceBranch}`);
+      }
+
       newItems[itemIndex] = {
         ...oldItem,
         productId: product.id,
@@ -767,7 +798,11 @@ const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
       if (onUpdateSale) onUpdateSale(updatedSale);
       setIsLinking(null);
       setProductSearch('');
-      alert('Produto vinculado com sucesso (Reserva)! Para dar baixa no estoque, utilize o botão "Efetivar Venda".');
+      if (isSaleEffective) {
+        alert('Vínculo de produto corrigido com sucesso! O estoque do produto anterior foi devolvido e o estoque do novo produto foi baixado.');
+      } else {
+        alert('Produto vinculado com sucesso (Reserva)! Para dar baixa no estoque, utilize o botão "Efetivar Venda".');
+      }
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, `sales/${sale.id}`);
     } finally {
@@ -996,6 +1031,17 @@ const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
           mlOriginalDescription: kitItem.mlOriginalDescription || kitItem.description,
           isExplicitlyUnlinked: false
         });
+
+        if (isSaleEffective) {
+          const productRef = doc(db, 'products', p.id);
+          const deductKey = resolveStockKey(p, sourceBranch, null);
+          batch.update(productRef, {
+            quantity: increment(-totalQtyNeeded),
+            [`stockBreakdown.${deductKey}`]: increment(-totalQtyNeeded),
+            updatedAt: serverTimestamp()
+          });
+          console.log(`[Correction Kit] Deducted kit product ${p.id} stock by -${totalQtyNeeded} in ${sourceBranch}`);
+        }
       }
 
       // Replace the item in the array
@@ -1074,7 +1120,11 @@ const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
       setIsKitMode(null);
       setKitProducts([]);
       setProductSearch('');
-      alert(`Kit vinculado com sucesso (Reserva)! Para dar baixa no estoque, utilize o botão "Efetivar Venda".`);
+      if (isSaleEffective) {
+        alert('Kit de produtos corrigido com sucesso! O estoque do produto anterior foi devolvido e o estoque dos novos componentes do kit foi baixado.');
+      } else {
+        alert('Kit vinculado com sucesso (Reserva)! Para dar baixa no estoque, utilize o botão "Efetivar Venda".');
+      }
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, `mlMappings/${kitItem.sku}`);
     } finally {
@@ -1122,7 +1172,7 @@ const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                     if (isMl) {
                       const isComplaint = sale.mlComplaintOpen || sale.mlInMediation || sale.status === 'Em mediação';
                       const isReturn = !!sale.mlReturnStartedAt || sale.status === 'Devolvido';
-                      const isDelivered = isTrueDeliveryDate(sale.mlDeliveryDate) || sale.status === 'Concluída';
+                      const isDelivered = (isTrueDeliveryDate(sale.mlDeliveryDate) || sale.status === 'Concluída') && sale.status !== 'Em preparação' && sale.status !== 'Em trânsito';
 
                       let badgeClass = "bg-gray-50 text-gray-600 border-gray-100";
                       let label = "Em trânsito";
@@ -1321,7 +1371,7 @@ const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                   if (isMl) {
                     const isComplaint = sale.mlComplaintOpen || sale.mlInMediation || sale.status === 'Em mediação';
                     const isReturn = !!sale.mlReturnStartedAt || sale.status === 'Devolvido';
-                    const isDelivered = isTrueDeliveryDate(sale.mlDeliveryDate) || sale.status === 'Concluída';
+                    const isDelivered = (isTrueDeliveryDate(sale.mlDeliveryDate) || sale.status === 'Concluída') && sale.status !== 'Em preparação' && sale.status !== 'Em trânsito';
 
                     let colorClass = "text-gray-600";
                     let label = "Em trânsito";
@@ -1484,7 +1534,7 @@ const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                           </div>
                           <button
                             type="button"
-                            disabled={isSaleEffective || isReturned}
+                            disabled={isReturned || isProcessing}
                             onClick={async () => {
                               try {
                                 setIsProcessing(true);
@@ -1549,7 +1599,7 @@ const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                                       <AlertTriangle className="w-2 h-2" /> Não vinculado
                                     </span>
                                     <button
-                                      disabled={isSaleEffective || isReturned}
+                                      disabled={isReturned || isProcessing}
                                       onClick={() => {
                                         if (isKitDetected(displayDescription || '')) {
                                           setIsKitMode(idx);
@@ -1565,7 +1615,7 @@ const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                                     </button>
                                   </div>
                                 ) : (
-                                  <div className="flex items-center gap-2">
+                                  <div className="flex items-center gap-2 flex-wrap">
                                     <span className="text-[8px] font-black text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100 uppercase tracking-widest flex items-center gap-1">
                                       <ShieldCheck className="w-2.5 h-2.5" /> Vinculado ao Sistema
                                     </span>
@@ -1577,6 +1627,18 @@ const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                                     >
                                       <RotateCcw className="w-3.5 h-3.5" />
                                       <span className="text-[7px] font-black uppercase">Desvincular</span>
+                                    </button>
+                                    <button
+                                      disabled={isReturned || isProcessing}
+                                      onClick={() => {
+                                        setIsLinking(idx);
+                                        setProductSearch('');
+                                      }}
+                                      className="p-1.5 bg-blue-50 hover:bg-blue-100 rounded-lg transition-all text-blue-600 hover:text-blue-700 border border-blue-100 hover:border-blue-200 flex items-center gap-1.5 disabled:opacity-40"
+                                      title="Editar / Corrigir este produto (Funciona mesmo com venda concretizada)"
+                                    >
+                                      <ArrowRightLeft className="w-3.5 h-3.5" />
+                                      <span className="text-[7px] font-black uppercase">Corrigir Produto</span>
                                     </button>
                                   </div>
                                 )}

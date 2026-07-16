@@ -217,22 +217,32 @@ export const getIdealBranch = (nfe: NfeData, companies?: Company[]): string => {
  */
 export const isTrueDeliveryDate = (dateStr: string | undefined | null): boolean => {
   if (!dateStr) return false;
-  const lower = dateStr.toLowerCase();
+  const lower = dateStr.toLowerCase().trim();
   
-  // Specific keywords indicating dispatch instructions, pending transit, or future projection
+  // Specific keywords indicating dispatch instructions, pending transit, shipping methods, or future projection
   const dispatchKeywords = [
-    'despachar', 'enviar', 'coletar', 'postar', 'agência', 'agencia', 'pacote', 'atraso', 'atrasos',
-    'hoje antes', 'receberá', 'recebera', 'receberia', 'chegará', 'chegara', 'chegaria', 'pendente',
-    'entregador a caminho', 'a caminho', 'em trânsito', 'em transito', 'coleta', 'etiqueta', 'imprimir',
-    'chega', 'chegar', 'chegando'
+    'despachar', 'despachado', 'enviar', 'enviado', 'coletar', 'coletado', 'postar', 'postado', 
+    'agência', 'agencia', 'pacote', 'atraso', 'atrasos', 'hoje antes', 'receberá', 'recebera', 
+    'receberia', 'chegará', 'chegara', 'chegaria', 'pendente', 'entregador a caminho', 'a caminho', 
+    'em trânsito', 'em transito', 'trânsito', 'transito', 'coleta', 'etiqueta', 'imprimir',
+    'chega', 'chegar', 'chegando', 'preparando', 'preparação', 'preparacao', 'caminho',
+    'envios', 'mercado envios', 'flex', 'normal', 'expresso', 'standard', 'correios',
+    'transportadora', 'combinar', 'vendedor', 'retirar', 'retira'
   ];
   
   if (dispatchKeywords.some(kw => lower.includes(kw))) {
     return false;
   }
   
-  // Also if it doesn't contain digits (like a date "28/05" or "2026"), and is just general text,
-  // we might want to ensure it is not a shipment message. But standard dates have slash or numbers, or are short.
+  // If the string contains no digits (numbers) and does not contain explicit delivery keywords, it is not a true delivery date.
+  // This avoids treating strings like "Sim" or "Não" or arbitrary non-date texts as valid delivery dates.
+  const hasDigits = /\d/.test(lower);
+  const hasDeliveryKeyword = ['entregue', 'entregado', 'concluído', 'concluido', 'chegou'].some(kw => lower.includes(kw));
+  
+  if (!hasDigits && !hasDeliveryKeyword) {
+    return false;
+  }
+  
   return true;
 };
 

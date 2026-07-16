@@ -170,10 +170,11 @@ export const getSaleDeliveryStatus = (sale: Sale): 'Concluída' | 'Em trânsito'
     const isCancelled = sale.status === 'Cancelado' || (sale.status as string) === 'Cancelada' || (sale.total === 0 && !['Em trânsito', 'Concluída', 'Devolvido', 'Devolvida', 'Em mediação', 'Em preparação'].includes(sale.status || ''));
     const isComplaint = !!sale.mlComplaintOpen || !!sale.mlInMediation || sale.status === 'Em mediação';
     const isReturn = !!sale.mlReturnStartedAt || sale.status === 'Devolvido' || (sale.status as string) === 'Devolvida';
-    const isDelivered = isTrueDeliveryDate(sale.mlDeliveryDate) || sale.status === 'Concluída';
+    const isDelivered = (isTrueDeliveryDate(sale.mlDeliveryDate) || sale.status === 'Concluída') && sale.status !== 'Em preparação' && sale.status !== 'Em trânsito';
     
     if (isCancelled) return 'Cancelada';
     if (sale.status === 'Em preparação') return 'Em preparação';
+    if (sale.status === 'Em trânsito') return 'Em trânsito';
     if (isComplaint) return 'Em mediação';
     if (isReturn) return 'Devolvida';
     if (isDelivered) return 'Concluída';
@@ -5883,9 +5884,17 @@ export default function App() {
             return idx !== -1 ? idx : defaultIdx;
           };
 
+          const findColIndexWithExclude = (keywords: string[], excludes: string[], defaultIdx: number): number => {
+            const idx = headers.findIndex(h => {
+              const cleaned = h.toLowerCase().trim();
+              return keywords.some(kw => cleaned.includes(kw)) && !excludes.some(ex => cleaned.includes(ex));
+            });
+            return idx !== -1 ? idx : defaultIdx;
+          };
+
           const mlSaleIdIndex = findColIndex(['n.º de venda', 'nº de venda', 'número de venda', 'venda nº'], 0);
           const rawDateValIndex = findColIndex(['data de venda', 'data da venda', 'data'], 1);
-          const deliveryDateIndex = findColIndex(['data de entrega', 'data da entrega', 'entrega'], 44);
+          const deliveryDateIndex = findColIndexWithExclude(['data de entrega', 'data da entrega', 'entrega'], ['forma', 'tipo', 'método', 'metodo', 'meio', 'canal', 'previsão', 'previsao'], 44);
           const complaintOpenIndex = findColIndex(['reclamação aberta', 'reclamacao aberta', 'reclamação', 'reclamacao'], 62);
           const inMediationIndex = findColIndex(['em mediação', 'em mediacao', 'mediação', 'mediacao'], 64);
           const returnStartedIndex = findColIndex(['de devolução', 'devolução iniciada', 'devolucao iniciada'], 50);
@@ -6171,7 +6180,7 @@ export default function App() {
                 newStatus = 'Em mediação';
               } else if (returnStarted) {
                 newStatus = 'Devolvido';
-              } else if (isDelivered) {
+              } else if (isDelivered && newStatus !== 'Em trânsito' && newStatus !== 'Em preparação' && newStatus !== 'Cancelado' && newStatus !== 'Cancelada') {
                 newStatus = 'Concluída';
               }
 
@@ -6409,7 +6418,7 @@ export default function App() {
               status = 'Em mediação';
             } else if (returnStarted) {
               status = 'Devolvido';
-            } else if (isDelivered) {
+            } else if (isDelivered && status !== 'Em trânsito' && status !== 'Em preparação' && status !== 'Cancelado' && status !== 'Cancelada') {
               status = 'Concluída';
             }
 
@@ -13641,8 +13650,8 @@ export default function App() {
                       {filteredSalesList.map((sale) => {
                         const isMl = !!(sale.mlSaleId || (sale.seller === 'Mercado Livre') || sale.origin === 'Mercado Livre');
                         const isDelivered = isMl 
-                          ? (isTrueDeliveryDate(sale.mlDeliveryDate) || sale.status === 'Concluída')
-                          : (sale.status === 'Vendido' || sale.status === 'Concluída' || !sale.status);
+                          ? ((isTrueDeliveryDate(sale.mlDeliveryDate) || sale.status === 'Concluída') && sale.status !== 'Em preparação' && sale.status !== 'Em trânsito')
+                          : ((sale.status === 'Vendido' || sale.status === 'Concluída' || !sale.status) && sale.status !== 'Em preparação' && sale.status !== 'Em trânsito');
 
                         const isLinked = !sale.items || !sale.items.some(item => isMLUnlinkedId(item.productId));
                         const isProcessed = sale.efetivada || sale.nfeStatus === 'Efetivada' || sale.nfeStatus === 'Emitida';
